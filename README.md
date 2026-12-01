@@ -1,4 +1,4 @@
-# AI Bridge (`aib`) 官方使用与 API 参考文档
+# AI Bridge (`aibx`) 官方使用与 API 参考文档
 
 **轻量、纯净、生产就绪的 Python 大模型桥接库** —— 兼容 **Python 3.7 ~ 3.13+**，自带 PEP 561 完整 IDE 类型补全，一套接口同时打通官方 API 与任意第三方中转站，内置主流办公文档、内存字节流与多模态文件直传能力。
 
@@ -29,18 +29,16 @@
 
 ```bash
 # 安装
-pip install ai2-Abridge
+pip install aibx
 
 # 升级到最新版本
-pip install -U ai2-Abridge
+pip install -U aibx
 ```
 
-> **注意包名与导入名的区别**：
-> - `pip install` 安装时的 PyPI 包名是 **`ai2-Abridge`**
-> - 在 Python 代码中 `import` 引入时的模块名是 **`aib`**（内置 `py.typed` 标记，VS Code / PyCharm 开箱即享参数提示与返回值补全）
+> **安装名与导入名一致**：PyPI 包名与 Python `import` 模块名均为 **`aibx`**（内置 `py.typed` 标记，VS Code / PyCharm 开箱即享参数提示与返回值补全）。
 
 ```python
-from aib import (
+from aibx import (
     AIBridge,       # 核心客户端类
     list_models,    # 动态查询可用模型列表函数
     Response,       # 响应数据类型（含 .json() 解析方法）
@@ -57,7 +55,7 @@ from aib import (
 ## 🚀 2. 30 秒快速上手
 
 ```python
-from aib import AIBridge
+from aibx import AIBridge
 
 # 方式 A：选择内置厂商，不填 base_url -> 自动走官方默认地址
 bot_official = AIBridge(
@@ -185,7 +183,7 @@ results = bot.chat_many(
 ### 3.4 `list_models()` 与 `bot.list_models()` 模型列表查询
 
 ```python
-from aib import list_models
+from aibx import list_models
 
 # 独立函数（无需先确定 model，支持未知中转站自动按 OpenAI -> Gemini -> Anthropic 顺序嗅探）
 models = list_models(
@@ -230,7 +228,7 @@ with AIBridge(api_key="sk-...", model="gpt-4o", base_url="https://your-relay.com
 当上游官方接口或中转站返回非 `2xx` 状态码或在流式 SSE 中途报错时，抛出 `APIError`：
 
 ```python
-from aib import AIBridge, APIError
+from aibx import AIBridge, APIError
 
 try:
     resp = bot.chat("你好")

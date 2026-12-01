@@ -3,8 +3,8 @@
 ## 1. 检查版本号
 
 发布前确认以下两处版本号一致并已递增：
-- `pyproject.toml` 中的 `version = "2.0.0"`
-- `src/aib/__init__.py` 中的 `__version__ = "2.0.0"`
+- `pyproject.toml` 中的 `version = "1.0.0"`
+- `src/aibx/__init__.py` 中的 `__version__ = "1.0.0"`
 
 ## 2. 运行测试与构建包
 
@@ -18,8 +18,8 @@ uv build
 ```
 
 构建成功后会在 `dist/` 目录生成跨 Python 3.7+ 通用的纯 Python Wheel 包：
-- `dist/ai2_abridge-2.0.0-py3-none-any.whl`
-- `dist/ai2_abridge-2.0.0.tar.gz`
+- `dist/aibx-1.0.0-py3-none-any.whl`
+- `dist/aibx-1.0.0.tar.gz`
 
 ## 3. 上传发布
 
@@ -35,11 +35,11 @@ uv publish
 ## 4. 在其他项目（含 Python 3.7 环境）中安装使用
 
 ```bash
-pip install ai2-Abridge
+pip install aibx
 ```
 
 ```python
-from aib import AIBridge
+from aibx import AIBridge
 
 bot = AIBridge(
     api_key="sk-...",

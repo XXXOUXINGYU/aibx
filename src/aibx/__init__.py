@@ -1,5 +1,5 @@
 """
-AI Bridge (aib) - 纯净、透明、支持自定义中转与多格式文件的 Python 3.7+ 大模型桥接库。
+AI Bridge (aibx) - 纯净、透明、支持自定义中转与多格式文件的 Python 3.7+ 大模型桥接库。
 """
 
 from .bridge import AIBridge, list_models
@@ -24,4 +24,4 @@ __all__ = [
     "AIBridgeError",
     "APIError",
 ]
-__version__ = "2.0.0"
+__version__ = "1.0.0"

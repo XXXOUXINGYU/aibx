@@ -9,7 +9,7 @@ AI Bridge 手动调用测试脚本（兼容 Python 3.7+）。
 import sys
 from typing import List
 
-from aib import AIBridge, APIError, list_models
+from aibx import AIBridge, APIError, list_models
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

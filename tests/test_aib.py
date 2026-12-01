@@ -12,8 +12,8 @@ import zipfile
 import pytest
 import requests
 
-from aib import AIBridge, APIError, ProtocolType, Response, Usage, __version__, list_models
-from aib.files import prepare_file
+from aibx import AIBridge, APIError, ProtocolType, Response, Usage, __version__, list_models
+from aibx.files import prepare_file
 
 
 # ============================================================
@@ -223,9 +223,9 @@ class MockSession:
 def test_python37_syntax_and_py_typed_marker() -> None:
     """使用 feature_version=(3, 7) 编译 AST，确保未混入 Python 3.8+ 专属语法且包含 py.typed。"""
     root_dir = Path(__file__).resolve().parent.parent
-    assert (root_dir / "src" / "aib" / "py.typed").is_file()
+    assert (root_dir / "src" / "aibx" / "py.typed").is_file()
 
-    py_files = list((root_dir / "src" / "aib").rglob("*.py")) + [root_dir / "test_sdk.py"]
+    py_files = list((root_dir / "src" / "aibx").rglob("*.py")) + [root_dir / "test_sdk.py"]
     assert len(py_files) >= 8
 
     forbidden_methods = {"removeprefix", "removesuffix"}
@@ -622,4 +622,4 @@ def test_gemini_history_conversion_and_model_probing(monkeypatch: pytest.MonkeyP
         keyword="2.5",
     )
     assert discovered == ["gemini-2.5-pro"]
-    assert __version__ == "2.0.0"
+    assert __version__ == "1.0.0"

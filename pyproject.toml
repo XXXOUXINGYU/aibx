@@ -3,11 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ai2-Abridge"
-version = "2.0.0"
+name = "aibx"
+version = "1.0.0"
 description = "A pure, lightweight AI model bridge for Python 3.7+ with custom relay and multi-file support."
 readme = "README.md"
 license = "MIT"
+authors = [
+    { name = "XingYuOu", email = "ouxingyueee@163.com" },
+]
 requires-python = ">=3.7"
 keywords = ["ai", "llm", "openai", "gemini", "anthropic", "claude", "qwen", "kimi", "deepseek", "relay"]
 classifiers = [
@@ -34,5 +37,10 @@ dev = [
     "pytest>=7.0.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/XXXOUXINGYU/aibx"
+Repository = "https://github.com/XXXOUXINGYU/aibx"
+Issues = "https://github.com/XXXOUXINGYU/aibx/issues"
+
 [tool.hatch.build.targets.wheel]
-packages = ["src/aib"]
+packages = ["src/aibx"]
