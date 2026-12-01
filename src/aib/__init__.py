@@ -1,11 +1,27 @@
 """
-AI Bridge - A pure AI model bridge.
-
-Transparent, native SDK, multi-vendor support.
+AI Bridge (aib) - 纯净、透明、支持自定义中转与多格式文件的 Python 3.7+ 大模型桥接库。
 """
 
-from .bridge import AIBridge
-from .models import Response, VendorType
+from .bridge import AIBridge, list_models
+from .files import FileInput
+from .models import (
+    AIBridgeError,
+    APIError,
+    ProtocolType,
+    Response,
+    Usage,
+    VendorType,
+)
 
-__all__ = ["AIBridge", "Response", "VendorType"]
-__version__ = "3.0.0"
+__all__ = [
+    "AIBridge",
+    "list_models",
+    "FileInput",
+    "Response",
+    "Usage",
+    "VendorType",
+    "ProtocolType",
+    "AIBridgeError",
+    "APIError",
+]
+__version__ = "2.0.0"

@@ -1,549 +1,345 @@
-# AI Bridge 🌉
+# AI Bridge (`aib`) 官方使用与 API 参考文档
 
-**纯净的 AI 模型桥接库** — 透明、原生 SDK、多厂商支持、无主观侵入。
-
-AI Bridge (`aib`) 是一个统一的 Python 接口，用于调用各大主流 AI 厂商的原生能力。核心理念是 **"透明桥接"**：我们只做搬运工，不做任何加工，让用户直接获得大模型的原始返回和错误信息。
+**轻量、纯净、生产就绪的 Python 大模型桥接库** —— 兼容 **Python 3.7 ~ 3.13+**，自带 PEP 561 完整 IDE 类型补全，一套接口同时打通官方 API 与任意第三方中转站，内置主流办公文档、内存字节流与多模态文件直传能力。
 
 ---
 
 ## 目录
 
-- [核心特性](#-核心特性)
-- [支持厂商](#-支持厂商)
-- [安装](#-安装)
-- [快速开始](#-快速开始)
-  - [SDK 使用](#1-sdk-使用)
-  - [CLI 命令行](#2-cli-命令行使用)
-- [配置指南](#️-配置指南)
-  - [配置文件](#方式一配置文件-推荐)
-  - [环境变量](#方式二环境变量)
-  - [配置优先级](#配置优先级)
-- [API 参考](#-api-参考)
-  - [AIBridge 类](#aibridge-类)
-  - [Response 对象](#response-对象)
-  - [Usage 对象](#usage-对象)
-- [多模态与文件处理](#-多模态与文件处理)
-- [Batch API 批量处理](#-batch-api-批量处理)
-- [各厂商配置示例](#-各厂商配置示例)
-- [错误处理](#-错误处理)
-- [项目结构](#-项目结构)
-- [License](#-license)
+1. [安装与引入说明](#-1-安装与引入说明)
+2. [30 秒快速上手](#-2-30-秒快速上手)
+3. [核心类与方法全解 (API 参考)](#-3-核心类与方法全解-api-参考)
+   - [`AIBridge` 初始化参数](#31-aibridge-初始化参数)
+   - [`bot.chat()` 对话与文件方法](#32-botchat-对话与文件方法)
+   - [`bot.chat_many()` 多线程并发批量调用](#33-botchat_many-多线程并发批量调用)
+   - [`list_models()` 与 `bot.list_models()` 模型列表查询](#34-list_models-与-botlist_models-模型列表查询)
+   - [`bot.close()` 与 `with` 上下文管理](#35-botclose-与-with-上下文管理)
+4. [返回值与异常对象说明](#-4-返回值与异常对象说明)
+   - [`Response`、`resp.json()` 与 `Usage` 对象](#41-response-respjson-与-usage-对象)
+   - [`APIError` 异常处理](#42-apierror-异常处理)
+5. [内置供应商预设与 `base_url` 规则](#-5-内置供应商预设与-base_url-规则)
+6. [支持的文件输入形态、格式与安全护栏](#-6-支持的文件输入形态格式与安全护栏)
+7. [常见实战代码片段](#-7-常见实战代码片段)
 
 ---
 
-## 🌟 核心特性
+## 📦 1. 安装与引入说明
 
-### 透明桥接 (Transparent Bridge)
-
-- 🛡️ **无主观处理** — 不拦截错误，不吞噬异常，不修改响应内容
-- 📦 **原生对象** — `Response.raw` 保留原始 SDK 响应对象，方便高级用户调试
-- ⚡ **原生 SDK** — 底层直接调用官方 SDK（`google-genai`、`openai`、`dashscope`），能力零损耗
-
-### 强大的文件与多模态
-
-- 📂 **Native File API** — 优先使用厂商原生 File API 上传文件（PDF/视频/音频），而非粗暴的 Base64 转换
-- 🖼️ **多模态支持** — 完美支持视觉问答、文档分析等场景
-- 🔄 **智能路由** — 自动根据模型类型选择最佳的文件处理方式
-
-### 独家功能
-
-- 🚀 **Batch API** — 集成 Qwen 和 Gemini 的批量处理接口，成本降低 50%
-- ⏱️ **超时控制** — 支持全局、厂商级、单次请求三级 Timeout 设置
-- 🔌 **中转站支持** — 完美支持自定义 `base_url`，适配各类 API 代理
-
----
-
-## 🏢 支持厂商
-
-| 厂商 | 底层 SDK | 默认模型 | File API | Batch API |
-|------|----------|----------|:--------:|:---------:|
-| **Google Gemini** | `google-genai` | `gemini-2.0-flash` | ✅ 原生 | ✅ |
-| **Moonshot Kimi** | `openai` (兼容) | `moonshot-v1-auto` | ✅ 原生 | ❌ |
-| **Aliyun Qwen** | `dashscope` | `qwen-plus` | ✅ 原生 / Base64 (VL) | ✅ |
-| **OpenAI** | `openai` | `gpt-4o` | ⚡ Base64 | ❌ |
-
----
-
-## 📦 安装
-
-### 基础安装
+发布到 **PyPI** 后，在任何其他电脑、服务器或虚拟环境中（支持 **Python 3.7 及以上版本**）直接安装：
 
 ```bash
-pip install ai-abridge
+# 安装
+pip install ai2-Abridge
+
+# 升级到最新版本
+pip install -U ai2-Abridge
 ```
 
-### 依赖说明
+> **注意包名与导入名的区别**：
+> - `pip install` 安装时的 PyPI 包名是 **`ai2-Abridge`**
+> - 在 Python 代码中 `import` 引入时的模块名是 **`aib`**（内置 `py.typed` 标记，VS Code / PyCharm 开箱即享参数提示与返回值补全）
 
-以下依赖会自动安装：
-
-| 依赖 | 版本 | 用途 |
-|------|------|------|
-| `openai` | `>=1.0.0` | OpenAI / Kimi / Qwen Batch |
-| `google-genai` | `>=1.0.0` | Google Gemini |
-| `dashscope` | `>=1.0.0` | Aliyun Qwen |
-| `typer` | `>=0.9.0` | CLI 命令行工具 |
-| `pyyaml` | `>=6.0` | 配置文件解析 |
-
-> **要求**: Python >= 3.9
+```python
+from aib import (
+    AIBridge,       # 核心客户端类
+    list_models,    # 动态查询可用模型列表函数
+    Response,       # 响应数据类型（含 .json() 解析方法）
+    Usage,          # Token 统计数据类型
+    APIError,       # 接口非 2xx 与流中途异常类
+    FileInput,      # 文件入参联合类型标注（可选）
+    VendorType,     # 内置供应商枚举（可选）
+    ProtocolType,   # 底层协议枚举（可选）
+)
+```
 
 ---
 
-## 🚀 快速开始
-
-### 1. SDK 使用
+## 🚀 2. 30 秒快速上手
 
 ```python
 from aib import AIBridge
 
-# 初始化 (自动读取环境变量或配置文件，也可以显式传入)
-bridge = AIBridge(
-    vendor="gemini",
-    api_key="YOUR_API_KEY",
-    model="gemini-2.0-flash",
-    timeout=60  # 可选：60 秒超时
-)
-
-# 简单对话
-response = bridge.chat("你好，请介绍一下你自己")
-print(response.content)       # AI 原始返回内容
-print(response.usage)         # Token 用量统计
-
-# 带文件的多模态对话 (自动通过厂商 File API 上传)
-response = bridge.chat(
-    prompt="请总结这份文档主要讲了什么，并分析第二张图表",
-    files=["./report.pdf", "./chart.png"]
-)
-print(response.content)
-
-# 查看 Token 消耗
-print(f"输入: {response.usage.prompt_tokens}")
-print(f"输出: {response.usage.completion_tokens}")
-print(f"总计: {response.usage.total_tokens}")
-
-# 访问原始 SDK 响应 (高级用法)
-print(response.raw)
-```
-
-### 2. CLI 命令行使用
-
-AI Bridge 提供了命令行工具 `ab`，安装后即可直接使用。
-
-```bash
-# 简单对话 (默认使用配置中的 default_vendor)
-ab chat "你好！"
-
-# 指定厂商和模型
-ab chat "写首诗" -v kimi -m moonshot-v1-8k
-
-# 带文件分析 (支持多个 -f)
-ab chat "解释这段代码" -v gemini -f main.py
-ab chat "对比这两张图" -v openai -f img1.png -f img2.jpg
-
-# 指定 API Key (覆盖配置)
-ab chat "Hello" -v openai -k "sk-your-key"
-
-# 设置超时
-ab chat "生成长文章..." -v qwen --timeout 120
-
-# 设置采样温度和最大 Token
-ab chat "创意写作" -v gemini -t 0.9 --max-tokens 2000
-
-# 查看 Token 使用情况
-ab chat "你好" -v gemini --usage
-
-# 使用自定义中转站
-ab chat "Hello" -v openai --base-url "https://api.proxy.com/v1"
-```
-
-#### CLI 完整参数一览
-
-| 参数 | 短选项 | 说明 |
-|------|--------|------|
-| `prompt` | (位置参数) | 发送给 AI 的提示词 |
-| `--vendor` | `-v` | 厂商名称：`gemini` / `kimi` / `qwen` / `openai` |
-| `--model` | `-m` | 模型名称 |
-| `--api-key` | `-k` | API 密钥（覆盖配置文件/环境变量） |
-| `--base-url` | `-u` | 自定义 API 端点（中转站） |
-| `--timeout` | | 请求超时时间（秒） |
-| `--file` | `-f` | 附带的文件路径（可多次指定） |
-| `--config` | `-c` | 配置文件路径 |
-| `--temperature` | `-t` | 采样温度 |
-| `--max-tokens` | | 最大输出 Token 数 |
-| `--usage` | | 显示 Token 用量统计 |
-
-#### 其他 CLI 命令
-
-```bash
-# 查看当前配置信息
-ab config
-ab config -p ./my-config.yaml    # 指定配置文件路径
-
-# 查看版本
-ab version
-```
-
----
-
-## ⚙️ 配置指南
-
-支持 **YAML 配置文件** 和 **环境变量** 两种方式管理 API Key 和默认设置。
-
-### 方式一：配置文件 (推荐)
-
-创建 `~/.aib/config.yaml` 或项目目录下的 `config.yaml`：
-
-```yaml
-# 默认使用的厂商
-default_vendor: gemini
-
-# 可选：全局超时时间 (秒)，所有厂商生效
-timeout: 60
-
-vendors:
-  gemini:
-    api_key: "AIzaSy..."
-    model: "gemini-2.0-flash"
-    timeout: 120               # 厂商特定超时，覆盖全局
-    # base_url: "https://custom-proxy.com"  # 可选：自定义代理
-
-  kimi:
-    api_key: "sk-..."
-    model: "moonshot-v1-auto"
-    # base_url: "https://api.moonshot.cn/v1"  # 默认值
-
-  qwen:
-    api_key: "sk-..."
-    model: "qwen-plus"
-    # base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"  # 默认值
-
-  openai:
-    api_key: "sk-..."
-    model: "gpt-4o"
-    base_url: "https://api.openai.com/v1"  # 支持自定义代理地址
-```
-
-### 方式二：环境变量
-
-```bash
-# 默认厂商
-export AIB_DEFAULT_VENDOR="gemini"
-
-# API Key（各厂商）
-export AIB_GEMINI_API_KEY="AIza..."
-export AIB_KIMI_API_KEY="sk-..."
-export AIB_QWEN_API_KEY="sk-..."
-export AIB_OPENAI_API_KEY="sk-..."
-
-# 自定义模型
-export AIB_GEMINI_MODEL="gemini-2.0-flash"
-export AIB_OPENAI_MODEL="gpt-4o"
-
-# 自定义 Base URL (中转站)
-export AIB_OPENAI_BASE_URL="https://api.proxy.com/v1"
-
-# 超时设置 (秒)
-export AIB_GEMINI_TIMEOUT="120"
-```
-
-### 配置优先级
-
-配置项按以下优先级生效（从高到低）：
-
-1. **代码显式传入** — `AIBridge(api_key="...", model="...")`
-2. **环境变量** — `AIB_GEMINI_API_KEY` 等
-3. **指定配置文件** — `AIBridge(config_path="./my-config.yaml")`
-4. **用户配置文件** — `~/.aib/config.yaml`
-5. **项目配置文件** — `./config.yaml`
-6. **内置默认值**
-
----
-
-## � API 参考
-
-### AIBridge 类
-
-```python
-from aib import AIBridge
-
-bridge = AIBridge(
-    vendor="gemini",          # 厂商名称: gemini / kimi / qwen / openai
-    api_key="YOUR_KEY",       # API 密钥 (可选，从配置/环境变量读取)
-    model="gemini-2.0-flash", # 模型名称 (可选，使用厂商默认模型)
-    base_url=None,            # 自定义 API 端点 (可选，用于中转站)
-    timeout=60,               # 请求超时秒数 (可选)
-    config_path=None,         # 配置文件路径 (可选)
-    **kwargs                  # 其他厂商特定参数
-)
-```
-
-#### `bridge.chat(prompt, files=None, **kwargs) → Response`
-
-发送对话请求。
-
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `prompt` | `str` | 必须。用户提示词 |
-| `files` | `List[str \| Path]` | 可选。文件路径列表，自动通过 File API 上传 |
-| `temperature` | `float` | 可选。采样温度 (通过 `**kwargs` 传入) |
-| `max_tokens` | `int` | 可选。最大输出 Token 数 (通过 `**kwargs` 传入) |
-
-#### `bridge.upload_file(file_path) → str`
-
-手动上传文件到厂商 File API。适用于需要在多次请求中引用同一文件的场景。
-
-```python
-file_id = bridge.upload_file("./large_document.pdf")
-```
-
-#### `bridge.adapter → VendorAdapter`
-
-获取底层厂商适配器实例，用于高级操作。
-
-### Response 对象
-
-```python
-response = bridge.chat("Hello")
-
-response.content            # str   - AI 原始返回内容（未做任何修改）
-response.usage              # Usage - Token 用量统计
-response.usage.prompt_tokens       # int | None - 输入 Token 数
-response.usage.completion_tokens   # int | None - 输出 Token 数
-response.usage.total_tokens        # int | None - 总 Token 数
-response.raw                # Any   - 原始 SDK 响应对象
-
-str(response)               # 等同于 response.content
-```
-
-### Usage 对象
-
-`Usage` 会自动适配各厂商的不同命名：
-
-| 属性 | Gemini | OpenAI / Kimi | Qwen (Dashscope) |
-|------|--------|---------------|-------------------|
-| `prompt_tokens` | `prompt_token_count` | `prompt_tokens` | `input_tokens` |
-| `completion_tokens` | `candidates_token_count` | `completion_tokens` | `output_tokens` |
-| `total_tokens` | 计算得出 | `total_tokens` | `total_tokens` |
-
----
-
-## 📂 多模态与文件处理
-
-AI Bridge 根据厂商和模型自动选择最佳的文件处理方式：
-
-| 厂商 | 处理方式 | 支持格式 | 说明 |
-|------|----------|----------|------|
-| **Gemini** | 原生 Files API 上传 | PDF、图片、视频、音频 | 上传后自动轮询等待处理完成 |
-| **Kimi** | 原生 Files API 上传 | 文档、图片 | 通过 `fileid://` 协议引用 |
-| **Qwen** (VL 模型) | Base64 编码 | 图片 | 模型名含 `vl` 时使用多模态 API |
-| **Qwen** (文本模型) | 原生 Files API 上传 | 文档 | 通过 `fileid://` 协议引用 |
-| **OpenAI** | Base64 编码 | 图片 | 自动检测 MIME 类型 |
-
-```python
-# Gemini 多模态 - 分析 PDF 和图片
-bridge = AIBridge(vendor="gemini")
-response = bridge.chat(
-    prompt="总结文档内容并描述图片",
-    files=["report.pdf", "photo.jpg"]
-)
-
-# Qwen VL 模型 - 视觉问答
-bridge = AIBridge(vendor="qwen", model="qwen-vl-plus")
-response = bridge.chat(
-    prompt="这张图片里有什么？",
-    files=["scene.png"]
-)
-```
-
----
-
-## 🚀 Batch API 批量处理
-
-对于不着急（24 小时内完成）的大批量任务，使用 Batch API 可节省 **50% 成本**。
-
-目前支持 **Qwen** 和 **Gemini** 两个厂商。
-
-### Qwen Batch
-
-```python
-from aib.batch import QwenBatchManager
-
-manager = QwenBatchManager(api_key="sk-...")
-
-# 提交批量任务
-job = manager.submit(
-    requests=[
-        {"prompt": "分析用户评论: 这个产品真好用！"},
-        {"prompt": "翻译这段话: Hello World"},
-        {"prompt": "总结文章要点: ...",  "files": ["article.txt"]},
-        # ... 支持上千条请求
-    ],
-    model="qwen-plus"
-)
-print(f"任务已提交，ID: {job.id}, 状态: {job.status}")
-
-# 查询状态
-status = manager.get_status(job.id)
-print(f"进度: {status.completed_requests}/{status.total_requests}")
-
-# 获取结果 (任务完成后)
-results = manager.get_results(job.id)
-for request_id, content in results.items():
-    print(f"{request_id}: {content}")
-
-# 取消任务
-manager.cancel(job.id)
-```
-
-### Gemini Batch
-
-```python
-from aib.batch import GeminiBatchManager
-
-manager = GeminiBatchManager(api_key="AIza...")
-
-job = manager.submit(
-    requests=[
-        {"prompt": "分析数据: ...", "files": ["data.csv"]},
-        {"prompt": "翻译文本: ..."},
-    ],
-    model="gemini-2.0-flash"
-)
-
-# 查询 / 获取结果 / 取消 — 接口与 QwenBatchManager 完全一致
-```
-
-### BatchJob 对象
-
-```python
-job.id                  # str         - 任务 ID
-job.vendor              # str         - 厂商名称
-job.model               # str         - 使用的模型
-job.status              # BatchStatus - 状态枚举
-job.total_requests      # int         - 总请求数
-job.completed_requests  # int         - 已完成请求数
-job.output_file_id      # str | None  - 输出文件 ID
-job.error               # str | None  - 错误信息
-```
-
-### BatchStatus 枚举
-
-| 值 | 说明 |
-|---|---|
-| `PENDING` | 等待中 |
-| `VALIDATING` | 验证中 |
-| `RUNNING` | 执行中 |
-| `COMPLETED` | 已完成 |
-| `FAILED` | 失败 |
-| `CANCELLED` | 已取消 |
-| `EXPIRED` | 已过期 |
-
----
-
-## 🏢 各厂商配置示例
-
-### Google Gemini
-
-```python
-bridge = AIBridge(
-    vendor="gemini",
-    api_key="AIzaSy...",
-    model="gemini-2.0-flash",       # 或 gemini-2.0-pro 等
-    timeout=120,
-    # base_url="https://proxy.example.com"  # 可选：自定义代理
-)
-```
-
-### Moonshot Kimi
-
-```python
-bridge = AIBridge(
-    vendor="kimi",
-    api_key="sk-...",
-    model="moonshot-v1-auto",       # 或 moonshot-v1-8k / 32k / 128k
-    # base_url="https://api.moonshot.cn/v1"  # 默认值
-)
-```
-
-### Aliyun Qwen
-
-```python
-bridge = AIBridge(
-    vendor="qwen",
-    api_key="sk-...",
-    model="qwen-plus",             # 或 qwen-turbo / qwen-max / qwen-vl-plus
-    # base_url="https://dashscope.aliyuncs.com/compatible-mode/v1"  # 默认值
-)
-```
-
-### OpenAI
-
-```python
-bridge = AIBridge(
+# 方式 A：选择内置厂商，不填 base_url -> 自动走官方默认地址
+bot_official = AIBridge(
     vendor="openai",
-    api_key="sk-...",
-    model="gpt-4o",                # 或 gpt-4o-mini / gpt-3.5-turbo 等
-    base_url="https://api.openai.com/v1",  # 支持自定义代理
+    api_key="sk-official-xxx",
+    model="gpt-4o",
+)
+
+# 方式 B：选择内置厂商，同时自定义中转站 base_url 与 api_key（可开启瞬态自动重试）
+bot_relay = AIBridge(
+    vendor="openai",
+    base_url="https://your-relay.com/v1",
+    api_key="sk-relay-xxx",
+    model="gpt-4o-mini",
+    max_retries=2,  # 遇中转站 429/502/503/504 或超时自动退避重试
+)
+
+# 方式 C：不限制厂商名，直接传 base_url + api_key + model 接入任意中转站
+bot_any = AIBridge(
+    base_url="https://your-relay.com/v1",
+    api_key="sk-relay-xxx",
+    model="claude-3-7-sonnet",
+)
+
+resp = bot_any.chat("你好，请用一句话介绍你自己")
+print(resp.content)              # 模型回复文本
+print(resp.usage.total_tokens)   # 总消耗 Token 数
+```
+
+---
+
+## 📖 3. 核心类与方法全解 (API 参考)
+
+### 3.1 `AIBridge` 初始化参数
+
+```python
+bot = AIBridge(
+    api_key: str,
+    model: str,
+    vendor: Optional[str] = None,
+    base_url: Optional[str] = None,
+    protocol: Optional[str] = None,
+    timeout: Optional[float] = 60.0,
+    headers: Optional[Dict[str, str]] = None,
+    max_retries: int = 0,
+    retry_backoff: float = 1.0,
+    max_file_size_mb: Optional[float] = 30.0,
+    max_table_rows: Optional[int] = 1000,
+    **kwargs
+)
+```
+
+| 参数名 | 类型 | 必填 | 默认值 | 说明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `api_key` | `str` | **是** | — | 官方或中转站的 API 密钥（不可为空字符串）。 |
+| `model` | `str` | **是** | — | 默认调用的模型名称（如 `"gpt-4o"`、`"gemini-2.0-flash"`、`"deepseek-chat"`）。 |
+| `vendor` | `str \| None` | 否 | `None` | 供应商名称（内置 `"openai"` / `"gemini"` / `"anthropic"` / `"kimi"` / `"qwen"` / `"deepseek"` 或自定义名；兼容别名 `provider=`）。 |
+| `base_url` | `str \| None` | 否 | `None` | 自定义 API 地址（中转站、反代或本地 Ollama）。不填则使用官方默认地址。 |
+| `protocol` | `str \| None` | 否 | `None` | 强制指定底层通信协议：`"openai"` / `"gemini"` / `"anthropic"`。一般留空自动识别即可。 |
+| `timeout` | `float \| None` | 否 | `60.0` | 请求超时时间（秒）。传 `None` 表示不限时。 |
+| `headers` | `Dict[str, str] \| None` | 否 | `None` | 每次请求附加的自定义 HTTP 请求头。 |
+| `max_retries` | `int` | 否 | `0` | 遇到瞬态错误（HTTP `429/502/503/504`、超时或连接中断）时的最大重试次数，优先尊重 `Retry-After` 头。默认 `0`（不重试）。 |
+| `retry_backoff` | `float` | 否 | `1.0` | 指数退避基数（秒），第 `n` 次重试等待 `min(retry_backoff * 2^n, 30.0)` 秒。 |
+| `max_file_size_mb` | `float \| None` | 否 | `30.0` | 单文件最大体积保护阈值（MB），超限直接抛出 `ValueError` 防止 OOM 与网关 `413` 拒绝；传 `None` 不限。 |
+| `max_table_rows` | `int \| None` | 否 | `1000` | Excel / CSV 单工作表最大保留行数，超长表自动截断并附注总行数说明；传 `None` 不限。 |
+| `pool_maxsize` | `int` | 否 | `32` | （通过 `kwargs` 传入）内部 HTTP 连接池大小，优化高并发多线程吞吐。 |
+| `session` | `requests.Session` | 否 | `None` | （通过 `kwargs` 传入）复用外部自定义的 `requests.Session`（如代理 `proxies` 或 SSL 配置）。 |
+| `**kwargs` | `Any` | 否 | — | 全局默认采样/请求参数（如 `temperature=0.3`、`max_tokens=2048`、`json_mode=True`），自动合并进每次 `chat()` 请求中。 |
+
+---
+
+### 3.2 `bot.chat()` 对话与文件方法
+
+```python
+result = bot.chat(
+    prompt: str = "",
+    files: Optional[List[FileInput]] = None,
+    model: Optional[str] = None,
+    system: Optional[str] = None,
+    messages: Optional[List[Dict[str, Any]]] = None,
+    stream: bool = False,
+    pdf_mode: str = "auto",
+    json_mode: bool = False,
+    timeout: Optional[float] = None,
+    max_retries: Optional[int] = None,
+    max_file_size_mb: Optional[float] = None,
+    max_table_rows: Optional[int] = None,
+    **kwargs
+)
+```
+
+| 参数名 | 类型 | 必填 | 默认值 | 说明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `prompt` | `str` | 否 | `""` | 用户提示词文本（可直接作第 1 个位置参数传入：`bot.chat("你好")`）。 |
+| `files` | `List[FileInput] \| None` | 否 | `None` | 附件列表，支持混合传入：**本地文件路径**、**内存字节流元组 `(filename, bytes/BytesIO)`**、**网络图片 URL (`https://...`)**。 |
+| `model` | `str \| None` | 否 | `None` | 仅本次请求临时切换其他模型名称。 |
+| `system` | `str \| None` | 否 | `None` | 系统级指令（System Prompt），内部自动适配各协议结构。 |
+| `messages` | `List[Dict] \| None` | 否 | `None` | 多轮历史对话消息列表 `[{"role": "user", "content": "..."}, ...]`。 |
+| `stream` | `bool` | 否 | `False` | `False` 返回 `Response` 对象；`True` 返回逐块产出的 `Iterator[str]` 文本流。 |
+| `pdf_mode` | `str` | 否 | `"auto"` | `"auto"`（原生 PDF 优先，遇不支持网关自动用 `pypdf` 抽文本重试）/ `"base64"` / `"text"`。 |
+| `json_mode` | `bool` | 否 | `False` | 设为 `True` 跨协议强制要求输出合法 JSON（OpenAI 自动配 `response_format`、Gemini 自动配 `responseMimeType`、Anthropic 自动附加系统约束），配合 `resp.json()` 直接获取 `dict`。 |
+| `timeout` | `float \| None` | 否 | `None` | 仅覆盖本次请求的超时秒数。 |
+| `max_retries` | `int \| None` | 否 | `None` | 仅覆盖本次请求的重试次数。 |
+| `max_file_size_mb` | `float \| None` | 否 | `None` | 仅覆盖本次请求的单文件体积上限（MB）。 |
+| `max_table_rows` | `int \| None` | 否 | `None` | 仅覆盖本次请求的表格最大保留行数。 |
+| `**kwargs` | `Any` | 否 | — | 单次采样/扩展参数透传（`temperature`、`max_tokens`、`top_p`、`headers` 等）。 |
+
+---
+
+### 3.3 `bot.chat_many()` 多线程并发批量调用
+
+基于 Python 3.7+ 标准库 `ThreadPoolExecutor` 实现零额外依赖的高并发批量处理，**返回列表顺序严格与输入 `items` 一一对应**：
+
+```python
+results = bot.chat_many(
+    items: List[Union[str, Dict[str, Any]]],  # 每项可为 prompt 字符串，或 chat 参数字典
+    max_workers: int = 5,                     # 最大并发线程数
+    return_exceptions: bool = False,          # True: 单条失败原位返回 Exception，不中断其他任务
+    **common_kwargs                           # 公共参数（如 system / temperature / json_mode / max_retries）
 )
 ```
 
 ---
 
-## ❌ 错误处理
-
-遵循**透明桥接**原则，API 调用失败时库会直接抛出厂商 SDK 的**原始异常**，而非通用的封装异常。这有助于根据具体错误码进行精确处理。
+### 3.4 `list_models()` 与 `bot.list_models()` 模型列表查询
 
 ```python
-from aib import AIBridge
+from aib import list_models
 
-bridge = AIBridge(vendor="openai", api_key="sk-...")
+# 独立函数（无需先确定 model，支持未知中转站自动按 OpenAI -> Gemini -> Anthropic 顺序嗅探）
+models = list_models(
+    api_key="sk-relay-...",
+    base_url="https://your-relay.com/v1",
+    keyword="claude",   # 可选关键字过滤（不区分大小写）
+    max_retries=1,
+)
+
+# 或在已创建的 bot 实例上调用
+models = bot.list_models(keyword="flash", timeout=15)
+```
+
+---
+
+### 3.5 `bot.close()` 与 `with` 上下文管理
+
+`AIBridge` 内部复用扩容后的 HTTP 连接池（默认 `pool_maxsize=32`）。推荐使用 `with` 语句自动管理连接池释放：
+
+```python
+with AIBridge(api_key="sk-...", model="gpt-4o", base_url="https://your-relay.com/v1") as bot:
+    resp = bot.chat("你好")
+    print(resp.content)
+```
+
+---
+
+## 📊 4. 返回值与异常对象说明
+
+### 4.1 `Response`、`resp.json()` 与 `Usage` 对象
+
+| 属性 / 方法 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `resp.content` | `str` | 模型原始回复字符串（不做任何篡改，`str(resp)` 等同于此值）。 |
+| `resp.json()` | `Any` | 将回复解析为 Python `dict` / `list`，自动剥离模型可能包裹的 ```` ```json ... ``` ```` 代码围栏，解析失败抛 `ValueError`。 |
+| `resp.model` | `str \| None` | 实际响应的模型名称。 |
+| `resp.raw` | `Dict[str, Any] \| None` | 上游接口返回的完整原始 JSON 字典。 |
+| `resp.usage` | `Usage` | 归一化后的 Token 用量对象（含 `prompt_tokens`、`completion_tokens`、`total_tokens`）。 |
+
+### 4.2 `APIError` 异常处理
+
+当上游官方接口或中转站返回非 `2xx` 状态码或在流式 SSE 中途报错时，抛出 `APIError`：
+
+```python
+from aib import AIBridge, APIError
 
 try:
-    response = bridge.chat("Hello")
-except Exception as e:
-    # e 是原始异常:
-    #   OpenAI  → openai.APIError / openai.RateLimitError
-    #   Gemini  → google.api_core.exceptions.GoogleAPICallError
-    #   Qwen    → dashscope 原生异常
-    #   Kimi    → openai.APIError (使用 OpenAI SDK)
-    print(f"API 调用失败: {type(e).__name__}: {e}")
+    resp = bot.chat("你好")
+except FileNotFoundError as e:
+    print("本地文件路径不存在:", e)
+except ValueError as e:
+    print("入参、文件格式、体积超限或 JSON 解析失败:", e)
+except APIError as e:
+    print("HTTP 状态码:", e.status_code)
+    print("原始错误返回:", e.response_body)
 ```
-
-### 常见异常场景
-
-| 场景 | 异常类型 | 说明 |
-|------|----------|------|
-| API Key 未配置 | `ValueError` | AIBridge 初始化时检查 |
-| 无效厂商名 | `ValueError` | AIBridge 初始化时检查 |
-| 文件不存在 | `FileNotFoundError` | 调用 `chat()` 或 `upload_file()` 时检查 |
-| API 调用失败 | 厂商原生异常 | 透明传递，不做封装 |
-| 文件上传超时 | `RuntimeError` | Gemini 文件处理超时 (60s) |
 
 ---
 
-## 🗂️ 项目结构
+## 🏢 5. 内置供应商预设与 `base_url` 规则
 
+| `vendor` 可选值 | 默认 `protocol` | 不填 `base_url` 时的默认官方地址 |
+| :--- | :--- | :--- |
+| `"openai"` | `"openai"` | `https://api.openai.com/v1` |
+| `"gemini"` / `"google"` | `"gemini"` | `https://generativelanguage.googleapis.com` |
+| `"anthropic"` / `"claude"` | `"anthropic"` | `https://api.anthropic.com` |
+| `"kimi"` / `"moonshot"` | `"openai"` | `https://api.moonshot.cn/v1` |
+| `"qwen"` / `"dashscope"` | `"openai"` | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| `"deepseek"` | `"openai"` | `https://api.deepseek.com/v1` |
+| *不传 `vendor`* | 自动识别（中转站默认 `"openai"`） | 按识别出的协议匹配对应官方地址 |
+
+**`base_url` 智能规则**：仅填域名自动补 `/v1`；已带自定义版本路径（如 `/v4`、`/compatible-mode/v1`）保持原样；末尾加 `#` 强制保留原路径不补全。
+
+---
+
+## 📂 6. 支持的文件输入形态、格式与安全护栏
+
+### 三种传入形态（可混用）
+1. **本地文件路径**：`"./report.pdf"`、`Path("D:/data.xlsx")`
+2. **内存字节流 / 文件对象元组**（免写磁盘临时文件，适合 FastAPI / Flask Web 后端）：`("report.xlsx", excel_bytes)`、`("invoice.pdf", io.BytesIO(raw))`
+3. **网络图片 URL**：`"https://cdn.example.com/chart.png"`（OpenAI / Anthropic 原生直传 URL，Gemini 自动按体积上限安全拉取并转内联 Base64）
+
+### 支持的文件格式
+| 文件类别 | 支持后缀 | 内部处理方式 |
+| :--- | :--- | :--- |
+| **图片** | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp` | 转 Base64 原生多模态图片块 |
+| **PDF** | `.pdf` | `pdf_mode="auto"` 原生优先，遇不支持网关自动用 `pypdf` 内存抽文本重试 |
+| **Word** | `.docx` | 标准库解析段落与表格（转 Markdown 表），过滤删除修订与重复兼容副本 |
+| **Excel / 表格** | `.xlsx`, `.csv`, `.tsv` | 提取全部工作表为 Markdown 表格，受 `max_table_rows`（默认 1000 行）安全截断保护 |
+| **PPT** | `.pptx` | 按页序（`[Slide 1]` ...）提取幻灯片文本 |
+| **纯文本 / 代码** | `.txt`, `.md`, `.json`, `.yaml`, `.log`, `.py`, `.sql` 等 | 自适应 `utf-8-sig` / `utf-8` / `gb18030` 防中文乱码 |
+| **音频** | `.mp3`, `.wav` | OpenAI / Gemini 协议支持内联音频块 |
+
+---
+
+## 💡 7. 常见实战代码片段
+
+### 7.1 结构化 JSON 提取（`json_mode=True` + `resp.json()`）
+```python
+resp = bot.chat(
+    prompt="从这份发票 PDF 中提取字段：invoice_no, total_amount, date",
+    files=[r"D:\work\invoice.pdf"],
+    json_mode=True,
+    temperature=0.0,
+)
+data = resp.json()  # 直接得到 Python dict，无需手动正则去 ```json
+print(data["invoice_no"], data["total_amount"])
 ```
-aib_project/
-├── pyproject.toml              # 项目配置与依赖
-├── config.example.yaml         # 配置文件示例
-├── README.md                   # 本文档
-├── test_sdk.py                 # SDK 使用示例
-└── src/aib/
-    ├── __init__.py             # 包入口，导出 AIBridge / Response / VendorType
-    ├── bridge.py               # AIBridge 门面类 (统一入口)
-    ├── models.py               # 数据模型: Response / Usage / VendorType
-    ├── config.py               # 配置加载 (YAML + 环境变量)
-    ├── cli.py                  # CLI 命令行工具 (Typer)
-    ├── vendors/                # 厂商适配器
-    │   ├── base.py             # VendorAdapter 抽象基类
-    │   ├── gemini.py           # Google Gemini 适配器
-    │   ├── kimi.py             # Moonshot Kimi 适配器
-    │   ├── openai.py           # OpenAI 适配器
-    │   └── qwen.py             # Aliyun Qwen 适配器
-    └── batch/                  # 批量处理
-        ├── base.py             # BaseBatchManager 抽象基类
-        ├── gemini.py           # Gemini Batch 管理器
-        └── qwen.py             # Qwen Batch 管理器
+
+### 7.2 Web 后端内存文件直传 + 网络图片 URL（无需写临时文件）
+```python
+# 例如 FastAPI UploadFile 读取到 raw_bytes 后直接传入
+resp = bot.chat(
+    prompt="对比上传的 Excel 报表与线上活动海报图，核对促销价格是否一致",
+    files=[
+        ("promo_prices.xlsx", excel_bytes),
+        "https://cdn.example.com/posters/double11.png",
+    ],
+)
+print(resp.content)
+```
+
+### 7.3 多线程并发批量处理文档（`chat_many` + 自动重试）
+```python
+tasks = [
+    {"prompt": "提取核心风险点", "files": [r"D:\docs\contract_1.docx"]},
+    {"prompt": "提取核心风险点", "files": [r"D:\docs\contract_2.pdf"]},
+    {"prompt": "提取核心风险点", "files": [r"D:\docs\contract_3.xlsx"]},
+]
+
+with AIBridge(
+    api_key="sk-relay-...",
+    model="gpt-4o-mini",
+    base_url="https://your-relay.com/v1",
+    max_retries=2,
+) as bot:
+    results = bot.chat_many(
+        tasks,
+        max_workers=5,
+        return_exceptions=True,
+        json_mode=True,
+    )
+    for idx, res in enumerate(results):
+        if isinstance(res, Exception):
+            print("第 {0} 份文档失败: {1}".format(idx + 1, res))
+        else:
+            print("第 {0} 份结果: {1}".format(idx + 1, res.json()))
+```
+
+### 7.4 流式实时打印回复（打字机效果）
+```python
+for text_piece in bot.chat("请详细讲解 TCP 三次握手过程", stream=True):
+    print(text_piece, end="", flush=True)
+print()
 ```
 
 ---
