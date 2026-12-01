@@ -51,6 +51,8 @@ class VendorAdapter(ABC):
         max_file_size_mb: Optional[float] = DEFAULT_MAX_FILE_SIZE_MB,
         max_table_rows: Optional[int] = DEFAULT_MAX_TABLE_ROWS,
         pool_maxsize: int = 32,
+        no_proxy: bool = False,
+        proxies: Optional[Dict[str, Optional[str]]] = None,
         **kwargs: Any
     ) -> None:
         if not api_key:
@@ -70,6 +72,8 @@ class VendorAdapter(ABC):
         self.retry_backoff = float(retry_backoff)
         self.max_file_size_mb = max_file_size_mb
         self.max_table_rows = max_table_rows
+        self.no_proxy = bool(no_proxy)
+        self.proxies: Optional[Dict[str, Optional[str]]] = dict(proxies) if proxies else None
 
         self.options: Dict[str, Any] = {}
         self.default_params: Dict[str, Any] = {}
@@ -84,6 +88,11 @@ class VendorAdapter(ABC):
             self._session = session
         else:
             sess = requests.Session()
+            if self.no_proxy:
+                sess.trust_env = False
+                sess.proxies = {"http": None, "https": None}
+            elif self.proxies:
+                sess.proxies.update(self.proxies)
             # 扩容默认连接池（默认仅 10），提升多线程并发调用吞吐并避免连接池满警告
             adapter = HTTPAdapter(pool_connections=max(16, pool_maxsize), pool_maxsize=pool_maxsize)
             sess.mount("http://", adapter)
@@ -99,7 +108,18 @@ class VendorAdapter(ABC):
         """合并实例初始化级默认参数与单次 chat() 调用参数（单次调用优先，不修改原字典）。"""
         merged = dict(self.default_params)
         merged.update(call_kwargs)
+        merged.pop("no_proxy", None)
+        merged.pop("proxies", None)
         return merged
+
+    def _transport_kwargs(self) -> Dict[str, Any]:
+        """为外部传入的共享 Session 提供请求级代理覆盖参数（内部自建 Session 已在实例级配置）。"""
+        if not self._owns_session:
+            if self.no_proxy:
+                return {"proxies": {"http": None, "https": None}}
+            if self.proxies is not None:
+                return {"proxies": self.proxies}
+        return {}
 
     @abstractmethod
     def _normalize_base_url(self, url: str) -> str:
@@ -174,7 +194,7 @@ class VendorAdapter(ABC):
         eff_limit_mb = self.max_file_size_mb if max_file_size_mb is None else max_file_size_mb
         max_bytes = int(eff_limit_mb * 1024 * 1024) if (eff_limit_mb is not None and eff_limit_mb > 0) else None
 
-        resp = self._session.request("GET", url, timeout=eff_timeout, stream=True)
+        resp = self._session.request("GET", url, timeout=eff_timeout, stream=True, **self._transport_kwargs())
         try:
             self._raise_for_error(resp)
             content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
@@ -321,6 +341,7 @@ class VendorAdapter(ABC):
                 params=params,
                 headers=req_headers,
                 timeout=effective_timeout,
+                **self._transport_kwargs()
             ),
             max_retries=max_retries,
         )
@@ -364,6 +385,7 @@ class VendorAdapter(ABC):
                 headers=req_headers,
                 timeout=effective_timeout,
                 stream=True,
+                **self._transport_kwargs()
             ),
             max_retries=max_retries,
         )

@@ -622,4 +622,24 @@ def test_gemini_history_conversion_and_model_probing(monkeypatch: pytest.MonkeyP
         keyword="2.5",
     )
     assert discovered == ["gemini-2.5-pro"]
-    assert __version__ == "1.0.0"
+    assert __version__ == "1.0.1"
+
+
+def test_no_proxy_and_custom_proxies(monkeypatch: pytest.MonkeyPatch) -> None:
+    """验证 no_proxy=True 忽略系统/环境变量代理，以及自定义 proxies 配置生效。"""
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:7890")
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:7890")
+
+    with AIBridge(api_key="sk-test", model="gpt-4o", no_proxy=True) as bot_direct:
+        assert bot_direct.no_proxy is True
+        sess = bot_direct.adapter._session
+        assert sess.trust_env is False
+        merged = sess.merge_environment_settings("https://api.openai.com/v1/chat/completions", {}, None, None, None)
+        assert dict(merged["proxies"]) == {}
+
+    with AIBridge(
+        api_key="sk-test",
+        model="gpt-4o",
+        proxies={"https": "http://127.0.0.1:10809"},
+    ) as bot_proxy:
+        assert bot_proxy.adapter._session.proxies.get("https") == "http://127.0.0.1:10809"

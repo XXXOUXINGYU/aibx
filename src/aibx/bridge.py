@@ -32,6 +32,8 @@ class AIBridge:
         retry_backoff: float = 1.0,
         max_file_size_mb: Optional[float] = DEFAULT_MAX_FILE_SIZE_MB,
         max_table_rows: Optional[int] = DEFAULT_MAX_TABLE_ROWS,
+        no_proxy: bool = False,
+        proxies: Optional[Dict[str, Optional[str]]] = None,
         **kwargs: Any
     ) -> None:
         if not api_key or not str(api_key).strip():
@@ -50,6 +52,8 @@ class AIBridge:
         self.retry_backoff = retry_backoff
         self.max_file_size_mb = max_file_size_mb
         self.max_table_rows = max_table_rows
+        self.no_proxy = bool(no_proxy)
+        self.proxies = dict(proxies) if proxies else None
 
         self.vendor, self.protocol, resolved_url = resolve_endpoint_config(
             vendor=vendor,
@@ -70,6 +74,8 @@ class AIBridge:
             retry_backoff=self.retry_backoff,
             max_file_size_mb=self.max_file_size_mb,
             max_table_rows=self.max_table_rows,
+            no_proxy=self.no_proxy,
+            proxies=self.proxies,
             **kwargs
         )
         self.base_url = self._adapter.base_url
@@ -194,6 +200,8 @@ def list_models(
     timeout: Optional[float] = 30.0,
     headers: Optional[Dict[str, str]] = None,
     max_retries: int = 0,
+    no_proxy: bool = False,
+    proxies: Optional[Dict[str, Optional[str]]] = None,
 ) -> List[str]:
     """
     根据 api_key 和可选 base_url 动态查询可用模型列表。
@@ -213,6 +221,8 @@ def list_models(
             timeout=timeout,
             headers=headers,
             max_retries=max_retries,
+            no_proxy=no_proxy,
+            proxies=proxies,
         )
         try:
             result = adapter.list_models(timeout=timeout, max_retries=max_retries)
@@ -243,6 +253,8 @@ def list_models(
             timeout=timeout,
             headers=headers,
             max_retries=max_retries,
+            no_proxy=no_proxy,
+            proxies=proxies,
         )
         try:
             models = adapter.list_models(timeout=timeout, max_retries=max_retries)

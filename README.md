@@ -104,6 +104,8 @@ bot = AIBridge(
     retry_backoff: float = 1.0,
     max_file_size_mb: Optional[float] = 30.0,
     max_table_rows: Optional[int] = 1000,
+    no_proxy: bool = False,
+    proxies: Optional[Dict[str, Optional[str]]] = None,
     **kwargs
 )
 ```
@@ -121,6 +123,8 @@ bot = AIBridge(
 | `retry_backoff` | `float` | 否 | `1.0` | 指数退避基数（秒），第 `n` 次重试等待 `min(retry_backoff * 2^n, 30.0)` 秒。 |
 | `max_file_size_mb` | `float \| None` | 否 | `30.0` | 单文件最大体积保护阈值（MB），超限直接抛出 `ValueError` 防止 OOM 与网关 `413` 拒绝；传 `None` 不限。 |
 | `max_table_rows` | `int \| None` | 否 | `1000` | Excel / CSV 单工作表最大保留行数，超长表自动截断并附注总行数说明；传 `None` 不限。 |
+| `no_proxy` | `bool` | 否 | `False` | 设为 `True` 时强制绕过 Windows/系统全局代理及 `HTTP_PROXY` / `HTTPS_PROXY` 环境变量，直连目标地址。 |
+| `proxies` | `Dict[str, str \| None] \| None` | 否 | `None` | 显式指定自定义 HTTP/HTTPS 代理（如 `{"https": "http://127.0.0.1:7890"}`）。 |
 | `pool_maxsize` | `int` | 否 | `32` | （通过 `kwargs` 传入）内部 HTTP 连接池大小，优化高并发多线程吞吐。 |
 | `session` | `requests.Session` | 否 | `None` | （通过 `kwargs` 传入）复用外部自定义的 `requests.Session`（如代理 `proxies` 或 SSL 配置）。 |
 | `**kwargs` | `Any` | 否 | — | 全局默认采样/请求参数（如 `temperature=0.3`、`max_tokens=2048`、`json_mode=True`），自动合并进每次 `chat()` 请求中。 |
